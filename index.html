@@ -1,0 +1,1413 @@
+<!--Мегакод для никому нахер не сдавшегося сайта с трамваем которого даже не существует. Но донаты я добавлю по возможности, если разберусь как платежную ссылку сделать и добавить(я не самозанятый, поэтому так просто не получится)--> 
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3a2817">
+    <title>Билетъ — Трамвайный Кассиръ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Old+Standard+TT:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --paper: #e8dcc0;
+            --paper-dark: #d4c4a0;
+            --ink: #2a1810;
+            --ink-soft: #4a3828;
+            --gold: #b8860b;
+            --gold-bright: #d4a017;
+            --emerald: #2d5016;
+            --red: #8b1a1a;
+            --shadow: rgba(42, 24, 16, 0.4);
+        }
+
+        body {
+            font-family: 'Old Standard TT', 'Times New Roman', serif;
+            background: var(--paper);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 20% 30%, rgba(139, 90, 43, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(139, 90, 43, 0.12) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0%, transparent 70%), url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px 16px 120px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /*шапка трамвая*/
+        .header {
+            text-align: center;
+            padding: 16px 0 24px;
+            border-bottom: 2px double var(--ink);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .header::before,
+        .header::after {
+            content: '❦';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gold);
+            font-size: 20px;
+        }
+
+        .header::before {
+            left: 10px;
+        }
+
+        .header::after {
+            right: 10px;
+        }
+
+        .tram-illustration {
+            width: 180px;
+            height: 100px;
+            margin: 0 auto 10px;
+            display: block;
+        }
+
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--ink);
+            text-shadow: 1px 1px 0 var(--gold);
+        }
+
+        .header .subtitle {
+            font-style: italic;
+            color: var(--ink-soft);
+            margin-top: 6px;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        /*карты с билетами и илюстрациями*/
+        .tickets {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ticket-card {
+            background: linear-gradient(135deg, var(--paper) 0%, var(--paper-dark) 100%);
+            border: 2px solid var(--ink);
+            border-radius: 4px;
+            padding: 16px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 3px 3px 0 var(--shadow);
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .ticket-card:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--shadow);
+        }
+
+        .ticket-icon {
+            flex-shrink: 0;
+            width: 70px;
+            height: 70px;
+            background: var(--paper-dark);
+            border: 1px solid var(--ink);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+
+        .ticket-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ticket-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .ticket-card .title {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .ticket-card .desc {
+            font-size: 13px;
+            color: var(--ink-soft);
+            font-style: italic;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .ticket-card .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px dashed var(--ink-soft);
+            padding-top: 8px;
+        }
+
+        .ticket-card .price {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--red);
+        }
+
+        .ticket-card .buy-btn {
+            background: var(--emerald);
+            color: var(--paper);
+            border: none;
+            padding: 6px 14px;
+            font-family: 'Old Standard TT', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: 2px;
+            text-transform: uppercase;
+        }
+
+        /*Маршруты (галерея)*/
+        .routes-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .route-card {
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 4px 4px 0 var(--shadow);
+        }
+
+        .route-illustration {
+            width: 100%;
+            height: 160px;
+            background: var(--paper-dark);
+            display: block;
+        }
+
+        .route-info {
+            padding: 14px 16px;
+        }
+
+        .route-info h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+
+        .route-info p {
+            font-size: 13px;
+            font-style: italic;
+            color: var(--ink-soft);
+            line-height: 1.5;
+        }
+
+        .route-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--ink);
+            border-top: 1px dashed var(--ink-soft);
+            padding-top: 8px;
+        }
+
+        /*Экран оплаты*/
+        .payment-screen {
+            text-align: center;
+            padding-top: 20px;
+        }
+
+        .payment-summary {
+            background: var(--paper-dark);
+            border: 2px solid var(--ink);
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 320px;
+            box-shadow: 4px 4px 0 var(--shadow);
+        }
+
+        .payment-summary h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .payment-summary .amount {
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--red);
+            font-family: 'Playfair Display', serif;
+        }
+
+        .pay-methods {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 30px auto;
+            max-width: 320px;
+        }
+
+        .pay-btn {
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            padding: 16px;
+            font-family: 'Old Standard TT', serif;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.2s;
+            box-shadow: 3px 3px 0 var(--shadow);
+        }
+
+        .pay-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--shadow);
+            background: var(--paper-dark);
+        }
+
+        .pay-btn .icon {
+            font-size: 24px;
+        }
+
+        .back-btn {
+            margin-top: 30px;
+            background: transparent;
+            border: none;
+            color: var(--ink-soft);
+            font-family: 'Old Standard TT', serif;
+            font-size: 14px;
+            font-style: italic;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /*компостер аниматион*/
+        .punch-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(42, 24, 16, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            flex-direction: column;
+        }
+
+        .punch-overlay.active {
+            display: flex;
+        }
+
+        .punch-ticket {
+            width: 240px;
+            height: 120px;
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            animation: punchMove 1.2s ease-out;
+        }
+
+        @keyframes punchMove {
+            0% {
+                transform: translateX(-300px) rotate(-5deg);
+            }
+
+            50% {
+                transform: translateX(0) rotate(0);
+            }
+
+            70% {
+                transform: translateX(0) scale(1.1);
+            }
+
+            100% {
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        .punch-hole {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: var(--ink);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            animation: holePunch 0.3s ease-out 0.8s forwards;
+        }
+
+        @keyframes holePunch {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .punch-text {
+            color: var(--paper);
+            margin-top: 30px;
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-style: italic;
+            opacity: 0;
+            animation: textFade 0.5s ease-out 1s forwards;
+        }
+
+        @keyframes textFade {
+            to {
+                opacity: 1;
+            }
+        }
+
+        /*экран билетов*/
+        .ticket-display {
+            max-width: 340px;
+            margin: 20px auto;
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            padding: 24px 20px;
+            position: relative;
+            box-shadow: 5px 5px 0 var(--shadow);
+        }
+
+        .ticket-display::before,
+        .ticket-display::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .ticket-display::before {
+            left: -14px;
+            border-right: none;
+        }
+
+        .ticket-display::after {
+            right: -14px;
+            border-left: none;
+        }
+
+        .ticket-display .ticket-header {
+            text-align: center;
+            border-bottom: 1px dashed var(--ink);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+
+        .ticket-display .ticket-header h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            letter-spacing: 2px;
+        }
+
+        .ticket-display .ticket-header .route {
+            font-size: 13px;
+            font-style: italic;
+            color: var(--ink-soft);
+            margin-top: 4px;
+        }
+
+        .ticket-display .ticket-info {
+            font-size: 14px;
+            line-height: 1.8;
+            margin-bottom: 16px;
+        }
+
+        .ticket-display .ticket-info strong {
+            font-family: 'Playfair Display', serif;
+            color: var(--red);
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            padding: 12px;
+            background: white;
+            border: 1px solid var(--ink);
+            margin: 0 auto 12px;
+            width: fit-content;
+        }
+
+        .ticket-footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--ink-soft);
+            font-style: italic;
+            border-top: 1px dashed var(--ink);
+            padding-top: 10px;
+            letter-spacing: 1px;
+        }
+
+        .ticket-actions {
+            display: flex;
+            gap: 10px;
+            max-width: 340px;
+            margin: 20px auto;
+        }
+
+        .ticket-actions button {
+            flex: 1;
+            padding: 14px;
+            font-family: 'Old Standard TT', serif;
+            font-size: 14px;
+            cursor: pointer;
+            border: 2px solid var(--ink);
+            background: var(--paper);
+            box-shadow: 3px 3px 0 var(--shadow);
+        }
+
+        .ticket-actions button.primary {
+            background: var(--emerald);
+            color: var(--paper);
+        }
+
+        .ticket-actions button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--shadow);
+        }
+
+        /*паспорт*/
+        .passport {
+            max-width: 340px;
+            margin: 20px auto;
+            background: linear-gradient(135deg, #3a2817 0%, #5a3a20 100%);
+            border: 3px double var(--gold);
+            padding: 24px 20px;
+            color: var(--paper);
+            box-shadow: 5px 5px 0 var(--shadow);
+        }
+
+        .passport h2 {
+            text-align: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            letter-spacing: 3px;
+            color: var(--gold-bright);
+            margin-bottom: 6px;
+        }
+
+        .passport .owner {
+            text-align: center;
+            font-style: italic;
+            font-size: 13px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .stamps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stamp {
+            aspect-ratio: 1;
+            border: 2px dashed var(--gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            text-align: center;
+            padding: 8px;
+            color: var(--gold);
+            font-style: italic;
+        }
+
+        .stamp.collected {
+            background: var(--red);
+            border-style: solid;
+            color: var(--paper);
+            font-weight: bold;
+            font-style: normal;
+            transform: rotate(-8deg);
+        }
+
+        /*навигация низ*/
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--ink);
+            color: var(--paper);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 2px solid var(--gold);
+            z-index: 50;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--paper);
+            font-family: 'Old Standard TT', serif;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 6px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .nav-btn.active {
+            opacity: 1;
+            color: var(--gold-bright);
+        }
+
+        .nav-btn .nav-icon {
+            font-size: 22px;
+        }
+
+        /*тостер(не кухонный)*/
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--ink);
+            color: var(--paper);
+            padding: 14px 24px;
+            border: 2px solid var(--gold);
+            font-family: 'Old Standard TT', serif;
+            font-style: italic;
+            z-index: 200;
+            transition: transform 0.4s ease;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /*бот дегенерат*/
+        .bot-fab {
+            position: fixed;
+            bottom: 85px;
+            right: 20px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 100%);
+            border: 3px solid var(--ink);
+            box-shadow: 0 4px 12px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            animation: fabPulse 2s ease-in-out infinite;
+        }
+
+        .bot-fab:active {
+            transform: scale(0.92);
+        }
+
+        .bot-fab svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        @keyframes fabPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 4px 12px var(--shadow), 0 0 0 0 rgba(212, 160, 23, 0.6);
+            }
+
+            50% {
+                box-shadow: 0 4px 12px var(--shadow), 0 0 0 12px rgba(212, 160, 23, 0);
+            }
+        }
+
+        .bot-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: var(--red);
+            color: var(--paper);
+            font-size: 11px;
+            font-weight: bold;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--ink);
+            font-family: 'Playfair Display', serif;
+        }
+
+        /*Срачник с ботом по чату*/ 
+        .chat-window {
+            position: fixed;
+            bottom: 160px;
+            right: 20px;
+            width: calc(100% - 40px);
+            max-width: 360px;
+            height: 500px;
+            max-height: 70vh;
+            background: var(--paper);
+            border: 3px solid var(--ink);
+            border-radius: 8px;
+            box-shadow: 6px 6px 0 var(--shadow);
+            z-index: 70;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-window.active {
+            display: flex;
+            animation: chatOpen 0.3s ease;
+        }
+
+        @keyframes chatOpen {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--ink) 0%, #3a2817 100%);
+            color: var(--paper);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid var(--gold);
+        }
+
+        .chat-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--paper);
+            border: 2px solid var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .chat-avatar svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .chat-title {
+            flex: 1;
+        }
+
+        .chat-title h4 {
+            font-family: 'Playfair Display', serif;
+            font-size: 16px;
+            color: var(--gold-bright);
+            margin-bottom: 2px;
+        }
+
+        .chat-title .status {
+            font-size: 11px;
+            font-style: italic;
+            opacity: 0.8;
+        }
+
+        .chat-title .status::before {
+            content: '●';
+            color: #7cba3e;
+            margin-right: 4px;
+        }
+
+        .chat-close {
+            background: none;
+            border: none;
+            color: var(--paper);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px 8px;
+            opacity: 0.7;
+        }
+
+        .chat-close:hover {
+            opacity: 1;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: linear-gradient(var(--paper), var(--paper)), url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: msgIn 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: var(--paper-dark);
+            border: 1px solid var(--ink);
+            color: var(--ink);
+            border-bottom-left-radius: 2px;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--emerald);
+            color: var(--paper);
+            border-bottom-right-radius: 2px;
+        }
+
+        .message .time {
+            display: block;
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .quick-replies {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 16px 12px;
+            background: var(--paper);
+        }
+
+        .quick-reply {
+            background: var(--paper);
+            border: 1px solid var(--ink);
+            color: var(--ink);
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-family: 'Old Standard TT', serif;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-reply:active {
+            background: var(--gold);
+            color: var(--paper);
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 10px;
+            gap: 8px;
+            border-top: 2px solid var(--ink);
+            background: var(--paper-dark);
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--ink);
+            border-radius: 20px;
+            background: var(--paper);
+            font-family: 'Old Standard TT', serif;
+            font-size: 14px;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .chat-send {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--emerald);
+            border: 2px solid var(--ink);
+            color: var(--paper);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .chat-send:active {
+            transform: scale(0.9);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 10px 14px;
+            background: var(--paper-dark);
+            border: 1px solid var(--ink);
+            border-radius: 12px;
+            border-bottom-left-radius: 2px;
+            align-self: flex-start;
+            width: fit-content;
+        }
+
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ink);
+            animation: typingDot 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingDot {
+
+            0%,
+            60%,
+            100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+
+            30% {
+                opacity: 1;
+                transform: translateY(-4px);
+            }
+        }
+    </style>
+</head>
+
+<body> <!-- Свг с навигацией --> <svg width="0" height="0"
+        style="position:absolute">
+        <defs> <!-- Трамвай -->
+            <symbol id="svg-tram" viewBox="0 0 200 110"> <!-- Контактная сеть -->
+                <line x1="0" y1="10" x2="200" y2="10" stroke="#2a1810" stroke-width="1" />
+                <line x1="100" y1="10" x2="100" y2="30" stroke="#2a1810" stroke-width="1.5" />
+                <!-- Дуга (токоприёмник) -->
+                <path d="M 95 30 L 105 30 L 102 45 L 98 45 Z" fill="#2a1810" /> <!-- Крыша -->
+                <path d="M 30 45 Q 30 38 40 38 L 160 38 Q 170 38 170 45 L 170 50 L 30 50 Z" fill="#2d5016"
+                    stroke="#2a1810" stroke-width="1.5" /> <!-- Кузов -->
+                <rect x="25" y="50" width="150" height="40" fill="#8b1a1a" stroke="#2a1810" stroke-width="2" />
+                <!-- Окна -->
+                <rect x="35" y="55" width="20" height="20" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <rect x="60" y="55" width="20" height="20" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <rect x="85" y="55" width="20" height="20" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <rect x="110" y="55" width="20" height="20" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <rect x="135" y="55" width="20" height="20" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <!-- Дверь -->
+                <rect x="160" y="55" width="12" height="30" fill="#5a3a20" stroke="#2a1810" stroke-width="1" />
+                <line x1="166" y1="55" x2="166" y2="85" stroke="#2a1810" stroke-width="0.5" /> <!-- Номер маршрута -->
+                <circle cx="40" cy="45" r="5" fill="#d4a017" stroke="#2a1810" stroke-width="1" /> <text x="40" y="48"
+                    text-anchor="middle" font-size="7" font-weight="bold" fill="#2a1810" font-family="serif">А</text>
+                <!-- Подножка -->
+                <rect x="20" y="90" width="160" height="4" fill="#2a1810" /> <!-- Колёса -->
+                <circle cx="50" cy="97" r="7" fill="#2a1810" />
+                <circle cx="50" cy="97" r="3" fill="#b8860b" />
+                <circle cx="150" cy="97" r="7" fill="#2a1810" />
+                <circle cx="150" cy="97" r="3" fill="#b8860b" /> <!-- Фара -->
+                <circle cx="28" cy="65" r="3" fill="#d4a017" stroke="#2a1810" stroke-width="1" /> <!-- Рельсы -->
+                <line x1="0" y1="104" x2="200" y2="104" stroke="#2a1810" stroke-width="2" />
+                <line x1="0" y1="108" x2="200" y2="108" stroke="#2a1810" stroke-width="1" />
+            </symbol> <!-- Иконка талона -->
+            <symbol id="svg-ticket-single" viewBox="0 0 60 60">
+                <rect x="8" y="15" width="44" height="30" fill="#e8dcc0" stroke="#2a1810" stroke-width="1.5" />
+                <line x1="12" y1="22" x2="48" y2="22" stroke="#2a1810" stroke-width="0.5" />
+                <line x1="12" y1="28" x2="40" y2="28" stroke="#2a1810" stroke-width="0.5" />
+                <line x1="12" y1="34" x2="44" y2="34" stroke="#2a1810" stroke-width="0.5" />
+                <line x1="12" y1="40" x2="36" y2="40" stroke="#2a1810" stroke-width="0.5" />
+                <circle cx="45" cy="30" r="4" fill="#8b1a1a" /> <text x="45" y="33" text-anchor="middle" font-size="6"
+                    fill="#e8dcc0" font-weight="bold">А</text>
+            </symbol> <!-- Иконка прогулочного билета -->
+            <symbol id="svg-ticket-day" viewBox="0 0 60 60">
+                <circle cx="30" cy="30" r="22" fill="none" stroke="#2a1810" stroke-width="1.5" />
+                <circle cx="30" cy="30" r="18" fill="#d4c4a0" stroke="#2a1810" stroke-width="1" />
+                <line x1="30" y1="30" x2="30" y2="16" stroke="#2a1810" stroke-width="2" stroke-linecap="round" />
+                <line x1="30" y1="30" x2="40" y2="30" stroke="#8b1a1a" stroke-width="1.5" stroke-linecap="round" />
+                <circle cx="30" cy="30" r="2" fill="#2a1810" /> <text x="30" y="45" text-anchor="middle" font-size="6"
+                    fill="#2a1810" font-weight="bold">24ч</text>
+            </symbol> <!-- Иконка фото-тура -->
+            <symbol id="svg-ticket-photo" viewBox="0 0 60 60">
+                <rect x="10" y="18" width="40" height="28" rx="2" fill="#2a1810" />
+                <rect x="14" y="14" width="10" height="6" fill="#2a1810" />
+                <circle cx="30" cy="32" r="10" fill="#d4c4a0" stroke="#b8860b" stroke-width="2" />
+                <circle cx="30" cy="32" r="6" fill="#2a1810" />
+                <circle cx="30" cy="32" r="3" fill="#8b1a1a" />
+                <circle cx="44" cy="22" r="1.5" fill="#d4a017" />
+            </symbol> <!-- Иконка VIP -->
+            <symbol id="svg-ticket-vip" viewBox="0 0 60 60"> <!-- Самовар -->
+                <ellipse cx="30" cy="45" rx="14" ry="3" fill="#2a1810" />
+                <path d="M 18 45 Q 16 30 20 22 L 40 22 Q 44 30 42 45 Z" fill="#b8860b" stroke="#2a1810"
+                    stroke-width="1.5" />
+                <rect x="26" y="16" width="8" height="6" fill="#2a1810" />
+                <circle cx="30" cy="14" r="2" fill="#d4a017" /> <!-- Ручки -->
+                <path d="M 18 28 Q 12 28 12 34 Q 12 40 18 40" fill="none" stroke="#2a1810" stroke-width="1.5" />
+                <path d="M 42 28 Q 48 28 48 34 Q 48 40 42 40" fill="none" stroke="#2a1810" stroke-width="1.5" />
+                <!-- Кран -->
+                <rect x="28" y="38" width="4" height="4" fill="#2a1810" /> <!-- Пар -->
+                <path d="M 28 10 Q 26 6 28 4" fill="none" stroke="#8b1a1a" stroke-width="1" opacity="0.6" />
+                <path d="M 32 10 Q 34 6 32 4" fill="none" stroke="#8b1a1a" stroke-width="1" opacity="0.6" />
+            </symbol> <!-- Аватар кондуктора (для бота) -->
+            <symbol id="svg-conductor" viewBox="0 0 60 60"> <!-- Фон -->
+                <circle cx="30" cy="30" r="28" fill="#d4c4a0" /> <!-- Фуражка -->
+                <path d="M 14 22 Q 14 14 30 14 Q 46 14 46 22 L 46 26 L 14 26 Z" fill="#2d5016" stroke="#2a1810"
+                    stroke-width="1" />
+                <rect x="12" y="25" width="36" height="3" fill="#2a1810" /> <!-- Кокарда -->
+                <circle cx="30" cy="20" r="3" fill="#d4a017" stroke="#2a1810" stroke-width="0.5" /> <!-- Лицо -->
+                <ellipse cx="30" cy="38" rx="11" ry="13" fill="#e8c4a0" stroke="#2a1810" stroke-width="1" />
+                <!-- Усы -->
+                <path d="M 22 40 Q 26 42 30 40 Q 34 42 38 40" fill="none" stroke="#2a1810" stroke-width="1.5"
+                    stroke-linecap="round" /> <!-- Глаза -->
+                <circle cx="26" cy="35" r="1" fill="#2a1810" />
+                <circle cx="34" cy="35" r="1" fill="#2a1810" /> <!-- Брови -->
+                <path d="M 23 32 L 28 32" stroke="#2a1810" stroke-width="1" stroke-linecap="round" />
+                <path d="M 32 32 L 37 32" stroke="#2a1810" stroke-width="1" stroke-linecap="round" />
+                <!-- Пуговицы формы -->
+                <circle cx="22" cy="54" r="1.5" fill="#d4a017" />
+                <circle cx="38" cy="54" r="1.5" fill="#d4a017" />
+            </symbol> <!-- Иллюстрация маршрута 1: Исторический центр -->
+            <symbol id="svg-route-1" viewBox="0 0 400 200">
+                <rect width="400" height="200" fill="#d4c4a0" /> <!-- Небо -->
+                <rect width="400" height="120" fill="#c9b896" /> <!-- Здания -->
+                <rect x="20" y="60" width="60" height="100" fill="#8b6f47" stroke="#2a1810" stroke-width="1.5" />
+                <rect x="28" y="75" width="12" height="18" fill="#e8dcc0" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="50" y="75" width="12" height="18" fill="#e8dcc0" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="28" y="105" width="12" height="18" fill="#e8dcc0" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="50" y="105" width="12" height="18" fill="#e8dcc0" stroke="#2a1810" stroke-width="0.5" />
+                <path d="M 20 60 L 50 45 L 80 60 Z" fill="#5a3a20" stroke="#2a1810" stroke-width="1" /> <!-- Церковь -->
+                <rect x="100" y="50" width="50" height="110" fill="#a0826d" stroke="#2a1810" stroke-width="1.5" />
+                <path d="M 100 50 L 125 25 L 150 50 Z" fill="#5a3a20" stroke="#2a1810" stroke-width="1" />
+                <circle cx="125" cy="40" r="3" fill="#d4a017" />
+                <rect x="115" y="80" width="20" height="30" fill="#e8dcc0" stroke="#2a1810" stroke-width="0.5" />
+                <!-- Часы -->
+                <circle cx="125" cy="65" r="6" fill="#e8dcc0" stroke="#2a1810" stroke-width="1" /> <!-- Дерево -->
+                <rect x="175" y="130" width="6" height="30" fill="#5a3a20" />
+                <circle cx="178" cy="120" r="18" fill="#2d5016" stroke="#2a1810" stroke-width="1" />
+                <!-- Трамвай на рельсах -->
+                <rect x="220" y="130" width="80" height="30" fill="#8b1a1a" stroke="#2a1810" stroke-width="1.5" />
+                <rect x="228" y="136" width="14" height="14" fill="#d4c4a0" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="248" y="136" width="14" height="14" fill="#d4c4a0" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="268" y="136" width="14" height="14”
+    fill=" #d4c4a0" stroke="#2a1810" stroke-width="0.5" />
+                <circle cx="235" cy="165" r="5" fill="#2a1810" />
+                <circle cx="285" cy="165" r="5" fill="#2a1810" /> <!-- Рельсы -->
+                <line x1="0" y1="170" x2="400" y2="170" stroke="#2a1810" stroke-width="2" />
+                <line x1="0" y1="175" x2="400" y2="175" stroke="#2a1810" stroke-width="1" /> <!-- Фонарь -->
+                <rect x="340" y="80" width="3" height="90" fill="#2a1810" />
+                <circle cx="341" cy="75" r="6" fill="#d4a017" stroke="#2a1810" stroke-width="1" /> <!-- Солнце -->
+                <circle cx="360" cy="30" r="15" fill="#d4a017" opacity="0.7" />
+            </symbol> <!-- Иллюстрация маршрута 2: Набережная -->
+            <symbol id="svg-route-2" viewBox="0 0 400 200">
+                <rect width="400" height="200" fill="#d4c4a0" /> <!-- Небо -->
+                <rect width="400" height="100" fill="#b8a880" /> <!-- Облака -->
+                <ellipse cx="80" cy="30" rx="30" ry="10" fill="#e8dcc0" opacity="0.6" />
+                <ellipse cx="280" cy="40" rx="40" ry="12" fill="#e8dcc0" opacity="0.6" /> <!-- Мост -->
+                <path d="M 0 110 Q 100 90 200 110 Q 300 90 400 110 L 400 130 L 0 130 Z" fill="#8b6f47" stroke="#2a1810"
+                    stroke-width="1.5" /> <!-- Опоры моста -->
+                <rect x="95" y="110" width="10" height="40" fill="#5a3a20" stroke="#2a1810" stroke-width="1" />
+                <rect x="295" y="110" width="10" height="40" fill="#5a3a20" stroke="#2a1810" stroke-width="1" />
+                <!-- Вода -->
+                <rect y="130" width="400" height="70" fill="#4a6b7c" />
+                <path d="M 0 140 Q 50 135 100 140 T 200 140 T 300 140 T 400 140" fill="none" stroke="#7a9bac"
+                    stroke-width="1" />
+                <path d="M 0 160 Q 50 155 100 160 T 200 160 T 300 160 T 400 160" fill="none" stroke="#7a9bac"
+                    stroke-width="1" /> <!-- Пароход -->
+                <path d="M 150 155 L 250 155 L 240 175 L 160 175 Z" fill="#8b1a1a" stroke="#2a1810" stroke-width="1" />
+                <rect x="180" y="140" width="40" height="15" fill="#e8dcc0" stroke="#2a1810" stroke-width="1" />
+                <rect x="195" y="120" width="10" height="20" fill="#2a1810" /> <!-- Дым -->
+                <circle cx="200" cy="115" r="5" fill="#e8dcc0" opacity="0.7" />
+                <circle cx="208" cy="108" r="6" fill="#e8dcc0" opacity="0.6" />
+                <circle cx="218" cy="100" r="7" fill="#e8dcc0" opacity="0.5" /> <!-- Чайки -->
+                <path d="M 50 60 Q 55 55 60 60 Q 65 55 70 60" fill="none" stroke="#2a1810" stroke-width="1.5" />
+                <path d="M 320 70 Q 325 65 330 70 Q 335 65 340 70" fill="none" stroke="#2a1810" stroke-width="1.5" />
+            </symbol> <!-- Иллюстрация маршрута 3: Парк -->
+            <symbol id="svg-route-3" viewBox="0 0 400 200">
+                <rect width="400" height="200" fill="#d4c4a0" /> <!-- Небо -->
+                <rect width="400" height="130" fill="#c9b896" /> <!-- Деревья на заднем плане -->
+                <circle cx="50" cy="100" r="30" fill="#2d5016" stroke="#2a1810" stroke-width="1" />
+                <circle cx="100" cy="90" r="35" fill="#3d6020" stroke="#2a1810" stroke-width="1" />
+                <circle cx="160" cy="100" r="28" fill="#2d5016" stroke="#2a1810" stroke-width="1" />
+                <circle cx="250" cy="95" r="32" fill="#3d6020" stroke="#2a1810" stroke-width="1" />
+                <circle cx="320" cy="100" r="30" fill="#2d5016" stroke="#2a1810" stroke-width="1" />
+                <circle cx="380" cy="95" r="28" fill="#3d6020" stroke="#2a1810" stroke-width="1" /> <!-- Стволы -->
+                <rect x="46" y="120" width="8" height="30" fill="#5a3a20" />
+                <rect x="96" y="115" width="8" height="35" fill="#5a3a20" />
+                <rect x="156" y="120" width="8" height="30" fill="#5a3a20" />
+                <rect x="246" y="118" width="8" height="32" fill="#5a3a20" />
+                <rect x="316" y="120" width="8" height="30" fill="#5a3a20" />
+                <rect x="376" y="118" width="8" height="32" fill="#5a3a20" /> <!-- Дорожка -->
+                <path d="M 0 180 Q 200 160 400 180 L 400 200 L 0 200 Z" fill="#b89968" stroke="#2a1810"
+                    stroke-width="1" /> <!-- Скамейка -->
+                <rect x="180" y="150" width="40" height="4" fill="#5a3a20" stroke="#2a1810" stroke-width="0.5" />
+                <rect x="185" y="154" width="3" height="10" fill="#5a3a20" />
+                <rect x="212" y="154" width="3" height="10" fill="#5a3a20" /> <!-- Фонарь -->
+                <rect x="100" y="130" width="2" height="40" fill="#2a1810" />
+                <circle cx="101" cy="125" r="5" fill="#d4a017" stroke="#2a1810" stroke-width="1" />
+                <!-- Белка на дереве -->
+                <ellipse cx="105" cy="85" rx="4" ry="3" fill="#8b6f47" />
+                <path d="M 108 83 Q 112 80 110 87" fill="#8b6f47" />
+            </symbol>
+        </defs>
+    </svg> <!--экран 1: главный -->
+    <div class="screen active" id="screen-home">
+        <div class="header"> <svg class="tram-illustration">
+                <use href="#svg-tram" />
+            </svg>
+            <h1>Билетъ</h1>
+            <div class="subtitle">Трамвайный Кассиръ · est. 1908</div>
+        </div>
+        <div class="tickets">
+            <div class="ticket-card" data-ticket="single" data-price="60" data-name="Разовый талонъ">
+                <div class="ticket-icon"><svg>
+                        <use href="#svg-ticket-single" />
+                    </svg></div>
+                <div class="ticket-content">
+                    <div class="title">Разовый талонъ</div>
+                    <div class="desc">Поездка отъ остановки до остановки. Для дѣловыхъ людей.</div>
+                    <div class="price-row">
+                        <div class="price">60 ₽</div> <button class="buy-btn">Пріобрѣсти</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ticket-card" data-ticket="day" data-price="250" data-name="Прогулочный билетъ">
+                <div class="ticket-icon"><svg>
+                        <use href="#svg-ticket-day" />
+                    </svg></div>
+                <div class="ticket-content">
+                    <div class="title">Прогулочный билетъ</div>
+                    <div class="desc">На цѣлый день. Выходите, гуляйте, садитесь снова.</div>
+                    <div class="price-row">
+                        <div class="price">250 ₽</div> <button class="buy-btn">Пріобрѣсти</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ticket-card" data-ticket="photo" data-price="400" data-name="Фото-туръ">
+                <div class="ticket-icon"><svg>
+                        <use href="#svg-ticket-photo" />
+                    </svg></div>
+                <div class="ticket-content">
+                    <div class="title">Фото-туръ</div>
+                    <div class="desc">Дополнительныя остановки въ живописныхъ мѣстахъ для снимковъ.</div>
+                    <div class="price-row">
+                        <div class="price">400 ₽</div> <button class="buy-btn">Пріобрѣсти</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ticket-card" data-ticket="vip" data-price="2500" data-name="Купе-СВ">
+                <div class="ticket-icon"><svg>
+                        <use href="#svg-ticket-vip" />
+                    </svg></div>
+                <div class="ticket-content">
+                    <div class="title">Купе-СВ</div>
+                    <div class="desc">Арендованный вагонъ. Чай изъ самовара, бесѣда въ тишинѣ.</div>
+                    <div class="price-row">
+                        <div class="price">2 500 ₽</div> <button class="buy-btn">Пріобрѣсти</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!--Маршруты трамвая-->
+    <div class="screen" id="screen-routes">
+        <div class="header">
+            <h1>Маршруты</h1>
+            <div class="subtitle">Историческіе пути нашего города</div>
+        </div>
+        <div class="routes-grid">
+            <div class="route-card"> <svg class="route-illustration">
+                    <use href="#svg-route-1" />
+                </svg>
+                <div class="route-info">
+                    <h3>Маршрутъ №А · Историческій центръ</h3>
+                    <p>Площадь Революціи — Соборная — Биржа — Театральная. Старинныя зданія, купеческіе дома, храмы.</p>
+                    <div class="route-meta"> <span>⏱ 45 мин</span> <span>📍 8 остановокъ</span> </div>
+                </div>
+            </div>
+            <div class="route-card"> <svg class="route-illustration">
+                    <use href="#svg-route-2" />
+                </svg>
+                <div class="route-info">
+                    <h3>Маршрутъ №Б · Набережная</h3>
+                    <p>Вдоль рѣки черезъ старые мосты. Пароходныя пристани, чайки, виды на закаты.</p>
+                    <div class="route-meta"> <span>⏱ 60 мин</span> <span>📍 12 остановокъ</span> </div>
+                </div>
+            </div>
+            <div class="route-card"> <svg class="route-illustration">
+                    <use href="#svg-route-3" />
+                </svg>
+                <div class="route-info">
+                    <h3>Маршрутъ №В · Паркъ и усадьбы</h3>
+                    <p>Черезъ старинный паркъ къ дворянскимъ усадьбамъ. Бѣлки, фонтаны, липовыя аллеи.</p>
+                    <div class="route-meta"> <span>⏱ 50 мин</span> <span>📍 10 остановокъ</span> </div>
+                </div>
+            </div>
+        </div>
+    </div> <!--донаты на несуществующий трамвай-->
+    <div class="screen" id="screen-payment">
+        <div class="header">
+            <h1>Касса</h1>
+            <div class="subtitle">Изберите способъ разсчета</div>
+        </div>
+        <div class="payment-summary">
+            <h2 id="payment-title">—</h2>
+            <div class="amount" id="payment-amount">— ₽</div>
+        </div>
+        <div class="pay-methods"> <button class="pay-btn" data-method="nfc"><span class="icon">📶</span><span>Оплата
+                    телефономъ (NFC)</span></button> <button class="pay-btn" data-method="card"><span
+                    class="icon">💳</span><span>Банковская карта</span></button> <button class="pay-btn"
+                data-method="sbp"><span class="icon">⚡</span><span>Система Быстрыхъ Платежей</span></button> </div>
+        <button class="back-btn" onclick="showScreen('home')">← Назадъ въ кассу</button>
+    </div> <!--экран билетов-->
+    <div class="screen" id="screen-ticket">
+        <div class="header">
+            <h1>Вашъ талонъ</h1>
+            <div class="subtitle">Предъявите кондуктору</div>
+        </div>
+        <div class="ticket-display">
+            <div class="ticket-header">
+                <h3 id="ticket-name">—</h3>
+                <div class="route">Маршрутъ №А · Историческій кругъ</div>
+            </div>
+            <div class="ticket-info">
+                <div>Дата: <strong id="ticket-date">—</strong></div>
+                <div>Время: <strong id="ticket-time">—</strong></div>
+                <div>№ билета: <strong id="ticket-num">—</strong></div>
+                <div>Сумма: <strong id="ticket-price">—</strong></div>
+            </div>
+            <div id="qrcode"></div>
+            <div class="ticket-footer">Храните до конца поездки · Счастливаго пути!</div>
+        </div>
+        <div class="ticket-actions"> <button onclick="showScreen('home')">Новый билетъ</button> <button class="primary"
+                onclick="showStamp()">Въ паспортъ ✓</button> </div>
+    </div> <!--экран с паспортом(подарочным)-->
+    <div class="screen" id="screen-passport">
+        <div class="header">
+            <h1>Паспортъ</h1>
+            <div class="subtitle">Путешественника</div>
+        </div>
+        <div class="passport">
+            <h2>✦ ПАСПОРТЪ ✦</h2>
+            <div class="owner">Владелецъ: Почтеннѣйшій пассажиръ</div>
+            <div style="text-align:center; font-size:13px; opacity:0.9;"> Соберите 5 штамповъ — и получите подарокъ!
+            </div>
+            <div class="stamps-grid" id="stamps-grid"></div>
+        </div>
+    </div> <!--анимация компостера-->
+    <div class="punch-overlay" id="punch-overlay">
+        <div class="punch-ticket"> <span>ТАЛОНЪ</span>
+            <div class="punch-hole"></div>
+        </div>
+        <div class="punch-text">Чпокъ-клацъ!</div>
+    </div> <!--опять какой то тостер-->
+    <div class="toast" id="toast"></div> <!--ботяра кондуктор--> <button
+        class="bot-fab" id="bot-fab" aria-label="Открыть чат с кондуктором"> <svg>
+            <use href="#svg-conductor" />
+        </svg> <span class="bot-badge">1</span> </button>
+    <div class="chat-window" id="chat-window">
+        <div class="chat-header">
+            <div class="chat-avatar"><svg>
+                    <use href="#svg-conductor" />
+                </svg></div>
+            <div class="chat-title">
+                <h4>Иванъ Петровичъ</h4>
+                <div class="status">кондукторъ · на связи</div>
+            </div> <button class="chat-close" id="chat-close" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="quick-replies" id="quick-replies"></div>
+        <div class="chat-input-area"> <input type="text" class="chat-input" id="chat-input"
+                placeholder="Спросите у кондуктора..." autocomplete="off"> <button class="chat-send" id="chat-send"
+                aria-label="Отправить">➤</button> </div>
+    </div> <!--нижняя навигация-->
+    <nav class="bottom-nav"> <button class="nav-btn active" data-screen="home"><span
+                class="nav-icon">🎫</span><span>Касса</span></button> <button class="nav-btn" data-screen="routes"><span
+                class="nav-icon">🗺️</span><span>Маршруты</span></button> <button class="nav-btn"
+            data-screen="passport"><span class="nav-icon">📜</span><span>Паспортъ</span></button> </nav>
+    <script> /*Супер главный код*/ const state = {currentTicket: null, stamps: JSON.parse(localStorage.getItem('retro_tram_stamps') || '[]'), chatOpen: false, chatInitialized: false}; // навигация
+    function showScreen(name) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('screen-' + name).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b => { b.classList.toggle('active', b.dataset.screen === name); }); window.scrollTo(0, 0); } document.querySelectorAll('.nav-btn').forEach(btn => { btn.addEventListener('click', () => showScreen(btn.dataset.screen)); }); // ---------- ВЫБОР БИЛЕТА ---------- 
+    document.querySelectorAll('.ticket-card').forEach(card => { card.addEventListener('click', () => { state.currentTicket = { type: card.dataset.ticket, name: card.dataset.name, price: card.dataset.price }; document.getElementById('payment-title').textContent = state.currentTicket.name; document.getElementById('payment-amount').textContent = state.currentTicket.price + ' ₽'; showScreen('payment'); }); }); // ---------- ОПЛАТА ---------- 
+    document.querySelectorAll('.pay-btn').forEach(btn => { btn.addEventListener('click', () => { playBell(); setTimeout(() => processPayment(btn.dataset.method), 400); }); }); function processPayment(method) { const overlay = document.getElementById('punch-overlay'); overlay.classList.add('active'); playPunch(); setTimeout(() => { overlay.classList.remove('active'); generateTicket(); showScreen('ticket'); showToast('Билетъ успѣшно пробитъ!'); }, 1600); } // ---------- ГЕНЕРАЦИЯ БИЛЕТА ---------- 
+    function generateTicket() { const now = new Date(); const ticketNum = 'РТ-' + Math.random().toString(36).substr(2, 8).toUpperCase(); document.getElementById('ticket-name').textContent = state.currentTicket.name; document.getElementById('ticket-date').textContent = now.toLocaleDateString('ru-RU'); document.getElementById('ticket-time').textContent = now.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}); document.getElementById('ticket-num').textContent = ticketNum; document.getElementById('ticket-price').textContent = state.currentTicket.price + ' ₽'; const qrContainer = document.getElementById('qrcode'); qrContainer.innerHTML = ''; const qrData = JSON.stringify({ num: ticketNum, type: state.currentTicket.type, price: state.currentTicket.price, ts: now.getTime() }); new QRCode(qrContainer, { text: qrData, width: 180, height: 180, colorDark: '#2a1810', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } // паспорт(он статичный поэтому закрыто нафиг) const STAMP_ROUTES = ['Маршрутъ №А', 'Маршрутъ №Б', 'Маршрутъ №В', 'Маршрутъ №Г', 'Маршрутъ №Д']; function renderPassport() { const grid = document.getElementById('stamps-grid'); grid.innerHTML = ''; STAMP_ROUTES.forEach(route => { const div = document.createElement('div'); div.className = 'stamp' + (state.stamps.includes(route) ? ' collected' : ''); div.textContent = state.stamps.includes(route) ? '✓ ' + route : route; grid.appendChild(div); }); } function showStamp() { if (!state.currentTicket) return; const route = STAMP_ROUTES[Math.floor(Math.random() * STAMP_ROUTES.length)]; if (!state.stamps.includes(route)) { state.stamps.push(route); localStorage.setItem('retro_tram_stamps', JSON.stringify(state.stamps)); showToast('Штампъ «' + route + '» полученъ!'); if (state.stamps.length === 5) setTimeout(() => showToast('🎁 Поздравляемъ! Собраны всѣ 5 штамповъ!'), 1500); } else { showToast('Этотъ штампъ уже есть въ паспортѣ'); } renderPassport(); } ТОСТЕР!!!!!!!
+    function showToast(text) {const toast = document.getElementById('toast'); toast.textContent = text; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2500);} // ЗВУКИ let audioCtx = null; function getAudio() { if (!audioCtx) audioCtx = new (window.AudioContext  window.webkitAudioContext)(); return audioCtx; } function playBell() { const ctx = getAudio(); [0, 0.18].forEach(delay => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = 1800; gain.gain.setValueAtTime(0.3, ctx.currentTime + delay); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.4); osc.connect(gain).connect(ctx.destination); osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + 0.4); }); } function playPunch() { const ctx = getAudio(); const bufferSize = ctx.sampleRate * 0.15; const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2); const noise = ctx.createBufferSource(); noise.buffer = buffer; const noiseGain = ctx.createGain(); noiseGain.gain.value = 0.4; const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 800; noise.connect(filter).connect(noiseGain).connect(ctx.destination); noise.start(); const osc = ctx.createOscillator(); const oscGain = ctx.createGain(); osc.typeТогда это была сенсація — горожане спеціально приходили посмотрѣть на «самобѣжную карету на рельсахъ»!<br><br>Вагоны, на которыхъ вы сегодня катаетесь, выпущены въ 1920-30-х годахъ на Мытищинскомъ заводѣ. Имъ болѣе 100 лѣтъ!<br><br>За это время трамвай пережилъ двѣ революціи, войну и три реконструкціи.', quickReplies: ['Интересно!', 'А сколько стоит?', 'Есть ещё факты?', 'Назад'] }; } if (/еще факт|интересн|удиви/.test(text)) { return { text: '🎩 Держите ещё:<br><br>• Въ 1915 году кондукторы получали 25 рублей въ мѣсяцъ + процентъ отъ проданныхъ билетовъ<br>• Самый старый дѣйствующій вагонъ №001 пережилъ блокаду — его спрятали въ депо<br>• У насъ до сих поръ работаетъ оригинальный колокольчикъ 1910 года — послушайте, какъ онъ звенитъ при посадкѣ!<br>• Въ 1930-хъ годахъ въ трамваѣ играли на баянѣ — была цѣлая традиція', quickReplies: ['Здорово!', 'А про билеты?', 'Назад'] }; } // Льготы if (/льгот|пенсион|студент|дѣт|ребен|школьн/.test(text)) { return { text: '🎓 Льготы у насъ, какъ и 100 лѣтъ назадъ:<br><br>• Дѣти до 7 лѣтъ — безплатно<br>• Школьники и студенты — 30 ₽ (при предъявленіи документа)<br>• Пенсионеры — 30 ₽<br>• Ветераны и инвалиды — безплатно<br><br>Пріобрѣтайте обычный билетъ, а при контролѣ покажете удостовѣреніе.', quickReplies: ['Купить билет', 'Другие вопросы', 'Назад'] }; } // Расписание if (/время|расписан|когда|час|работ/.test(text)) { return { text: '⏰ Трамваи ходятъ ежедневно:<br><br>• Будни: съ 6:00 до 23:00<br>• Выходные: съ 7:00 до 00:00<br>• Интервалъ: каждыя 15-20 минутъ<br><br>Послѣдній рейсъ — «Ночной экспрессъ» съ чаемъ и живымъ романсомъ. Совсѣмъ какъ въ старину!', quickReplies: ['Что такое Ночной экспресс?', 'Купить билет', 'Назад'] }; } if (/ночн|экспресс/.test(text)) { return { text: '🌙 <b>«Ночной экспрессъ»</b> — особая гордость! Отправляется въ 22:30 по пятницамъ и субботамъ. Въ вагонѣ — приглушённый свѣтъ, живая музыка (баянъ или скрипка), чай съ вареньемъ и пряниками. Маршрутъ — черезъ ночной городъ съ подсветкой. Билетъ — 500 ₽.', quickReplies: ['Хочу на ночной!', 'Другие билеты', 'Назад'] }; } // Помощь if (/помощ|help|как|что ты умеешь|функц/.test(text)) { return { text: '🎩 Вотъ что я, Иванъ Петровичъ, умѣю:<br><br>• Разсказать о билетахъ и цѣнахъ<br>• Показать маршруты и ихъ описанія<br>• Подѣлиться историческими фактами<br>• Помочь съ оплатой<br>• Разсказать о льготахъ и расписаніи<br>• Просто побесѣдовать о трамваяхъ 😊<br><br>Спрашивайте что угодно!', quickReplies: ['Билеты', 'Маршруты', 'История', 'Льготы'] }; } // Благодарность if (/спасибо|благодар|мерси/.test(text)) { return { text: 'Всегда къ вашимъ услугамъ, сударь! 🎩 Счастливаго пути и пріятной прогулки!', quickReplies: ['Купить билет', 'Покажи маршруты', 'Закрыть'] }; } // Прощание if (/пока|до свидан|прощай|bye/.test(text)) { return { text: 'До свиданія, господинъ пассажиръ! 🎩 Вѣтръ попутнаго, да рельсы ровнаго!', quickReplies: null }; } // Закрыть if (/закры/.test(text)) { setTimeout(() => chatClose.click(), 500); return { text: 'Какъ вамъ будетъ угодно!', quickReplies: null }; } // Назад if (/назад|возврат/.test(text)) { return { text: 'Конечно, сударь! Что васъ интересуетъ?', quickReplies: ['Билеты', 'Маршруты', 'История', 'Помощь'] }; } // По умолчанию const fallbacks = [ 'Любопытный вопросъ, господинъ пассажиръ! Къ сожалѣнію, я не всѣмудръ. Можетъ, спросите о билетахъ или маршрутахъ?', 'Признаться, такой вопросъ меня нѣсколько озадачилъ. Но я всегда готовъ разсказать о билетахъ, маршрутахъ или исторіи трамвая!', 'Хмъ... Позвольте мнѣ подумать. А пока не разсказать ли вамъ о нашихъ историческихъ маршрутахъ?', 'Прошу прощенія, не совсемъ понялъ. Можетъ быть, васъ интересуютъ билеты или расписаніе?' ]; return { text: fallbacks[Math.floor(Math.random() * fallbacks.length)], quickReplies: ['Билеты', 'Маршруты', 'История', 'Помощь'] }; } // Обработка действий бота (покупка билета, переход и т.д.) const originalGetBotResponse = getBotResponse; window.getBotResponse = function(input) { const resp = originalGetBotResponse(input); if (resp.action) setTimeout(resp.action, 100); return resp; }; // инициализация renderPassport(); 
+    // Включение открытия чата с кондуктором 
+const botBtn = document.getElementById('bot-fab');
+const chatWin = document.getElementById('chat-window');
+if (botBtn && chatWin) {
+  botBtn.addEventListener('click', () => {
+    chatWin.classList.toggle('open');
+    chatWin.classList.toggle('active');
+    chatWin.style.display = (chatWin.style.display === 'flex' || chatWin.style.display === 'block') ? 'none' : 'flex';
+  });
+}
+
+/*Заглушка звука*/ 
+function playBell1() {}
+
+
+/* Настройки Тгшчки*/
+const TG_TOKEN = 'ВСТАВЬТЕ_СЮДА_ТОКЕН_ОТ_BOTFATHER';
+const TG_CHAT_ID = 'ВСТАВЬТЕ_СЮДА_ВАШ_ЦИФРОВОЙ_ID';
+
+/*чатик*/
+const chatWindow = document.getElementById('chat-window');
+const closeBtn = document.getElementById('chat-close');
+
+/*Закрытие по крестику*/
+if (closeBtn && chatWindow) {
+  closeBtn.addEventListener('click', () => {
+    chatWindow.classList.remove('open', 'active');
+    chatWindow.style.display = 'none';
+  });
+}
+
+/*Отправка сообщений*/
+if (chatWindow) {
+  const chatInput = chatWindow.querySelector('.chat-input-area input, .chat-input-area textarea');
+  const sendBtn = chatWindow.querySelector('.chat-input-area button');
+  const messagesArea = document.getElementById('chat-messages');
+
+  const sendMessage = async () => {
+    if (!chatInput) return;
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    // Показываем соо в чате 
+    if (messagesArea) {
+      const msgEl = document.createElement('div');
+      msgEl.style.cssText = 'background:#e8f5e9; padding:8px 12px; border-radius:8px; margin:6px 0; text-align:right; font-size:14px; color:#1b5e20;';
+      msgEl.textContent = text;
+      messagesArea.appendChild(msgEl);
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    chatInput.value = '';
+
+    // Отправляем в телегу
+    try {
+      await fetch('https://api.' + 'telegram.org/bot' + TG_TOKEN + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: TG_CHAT_ID,
+          text: `🚋 Сообщение от пассажира:\n\n${text}`
+        })
+      });
+
+      // Ответ Ивана Петровича (Он немой, глухой, тупой, слепой да и вообще он дебил) , он вам не ответит мне лень дописыть код пока что.
+      if (messagesArea) {
+        const replyEl = document.createElement('div');
+        replyEl.style.cssText = 'background:#fff8e1; padding:8px 12px; border-radius:8px; margin:6px 0; text-align:left; font-size:14px; border:1px solid #d4af37;';
+        replyEl.textContent = 'Иванъ Петровичъ получилъ ваше обращеніе и скоро отвѣтитъ!';
+        messagesArea.appendChild(replyEl);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+      }
+    } catch (e) {
+      console.error('Ошибка отправки:', e);
+    }
+  };
+
+  if (sendBtn) sendBtn.addEventListener('click', sendMessage);
+  if (chatInput) {
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  }
+}
+    </script>
+</body>
+
+</html>
